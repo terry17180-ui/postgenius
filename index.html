@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PostGenius — Générateur de contenu social IA</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c27;
+    --border: rgba(255,255,255,0.08);
+    --border-hover: rgba(255,255,255,0.18);
+    --accent: #7c6dfa;
+    --accent2: #fa6d8f;
+    --text: #f0f0f8;
+    --muted: #7a7a9a;
+    --radius: 14px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background blobs */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; left: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(124,109,250,0.12) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -200px; right: -200px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(250,109,143,0.10) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 0 20px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    padding: 60px 0 48px;
+  }
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .logo-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .logo-text {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(28px, 5vw, 42px);
+    line-height: 1.15;
+    margin-bottom: 12px;
+  }
+  header p {
+    color: var(--muted);
+    font-size: 16px;
+    font-weight: 300;
+  }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    margin-bottom: 16px;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: var(--border-hover); }
+
+  .step-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .step-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .field { margin-bottom: 20px; }
+  .field:last-child { margin-bottom: 0; }
+
+  label {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-weight: 400;
+  }
+
+  textarea, input[type=text], select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    appearance: none;
+  }
+  textarea { min-height: 90px; resize: vertical; }
+  textarea:focus, input[type=text]:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124,109,250,0.12);
+  }
+  textarea::placeholder, input::placeholder { color: var(--muted); }
+
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237a7a9a' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 36px;
+    cursor: pointer;
+  }
+  select option { background: #1c1c27; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 540px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* Chips */
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    padding: 7px 15px;
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    font-size: 13px;
+    cursor: pointer;
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .chip:hover { border-color: var(--border-hover); color: var(--text); }
+  .chip.on-purple { background: rgba(124,109,250,0.15); color: #b8adfb; border-color: rgba(124,109,250,0.4); }
+  .chip.on-pink   { background: rgba(250,109,143,0.15); color: #fcafc4; border-color: rgba(250,109,143,0.4); }
+  .chip.on-teal   { background: rgba(109,250,200,0.12); color: #7dfacc; border-color: rgba(109,250,200,0.35); }
+  .chip.on-amber  { background: rgba(250,190,109,0.12); color: #fbd17a; border-color: rgba(250,190,109,0.35); }
+
+  /* Lang grid */
+  .lang-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+  .lang-chip {
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 13px;
+    cursor: pointer;
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+    text-align: center;
+  }
+  .lang-chip:hover { border-color: var(--border-hover); color: var(--text); }
+  .lang-chip.on-purple { background: rgba(124,109,250,0.15); color: #b8adfb; border-color: rgba(124,109,250,0.4); }
+
+  /* Generate button */
+  .gen-btn {
+    width: 100%;
+    padding: 16px;
+    border: none;
+    border-radius: var(--radius);
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.15s;
+    letter-spacing: 0.02em;
+    margin-top: 8px;
+  }
+  .gen-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .gen-btn:active { transform: translateY(0); }
+  .gen-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* Results */
+  #output { margin-top: 24px; }
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    margin-bottom: 14px;
+    animation: fadeUp 0.3s ease both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .platform-badge {
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 100px;
+    letter-spacing: 0.04em;
+  }
+  .copy-btn {
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 12px;
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+    color: var(--text);
+  }
+  .copy-btn:hover { background: var(--surface2); }
+  .result-text {
+    font-size: 14px;
+    line-height: 1.75;
+    color: rgba(240,240,248,0.85);
+    white-space: pre-wrap;
+  }
+
+  .loading {
+    text-align: center;
+    padding: 40px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .loading span {
+    display: inline-block;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:0.4} 50%{opacity:1} }
+
+  .error {
+    background: rgba(250,80,80,0.1);
+    border: 1px solid rgba(250,80,80,0.25);
+    color: #f97c7c;
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 14px;
+  }
+
+  .platform-colors {
+    YouTube:   '#FF4500',
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">✦</div>
+      <span class="logo-text">PostGenius</span>
+    </div>
+    <h1>Génère tes posts<br />en secondes</h1>
+    <p>Contenu optimisé pour chaque plateforme, propulsé par l'IA</p>
+  </header>
+
+  <!-- Step 1 -->
+  <div class="card">
+    <div class="step-label">1 — Ton activité</div>
+
+    <div class="field">
+      <label>Décris ton activité ou le sujet du post</label>
+      <textarea id="topic" placeholder="Ex: Je suis coach fitness, je veux promouvoir mon programme de 30 jours pour perdre du poids..."></textarea>
+    </div>
+
+    <div class="two-col">
+      <div class="field">
+        <label>Secteur</label>
+        <select id="sector">
+          <option value="">— Choisir —</option>
+          <option>Fitness & Santé</option>
+          <option>Mode & Beauté</option>
+          <option>Food & Cuisine</option>
+          <option>Business & Finance</option>
+          <option>Tech & IA</option>
+          <option>Voyage & Lifestyle</option>
+          <option>Éducation & Formation</option>
+          <option>Art & Créativité</option>
+          <option>Immobilier</option>
+          <option>Autre</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Objectif du post</label>
+        <select id="goal">
+          <option value="">— Choisir —</option>
+          <option>Gagner des abonnés</option>
+          <option>Vendre un produit/service</option>
+          <option>Éduquer mon audience</option>
+          <option>Générer des commentaires</option>
+          <option>Promouvoir un événement</option>
+          <option>Partager une victoire</option>
+          <option>Lancer une nouveauté</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Audience cible</label>
+      <input type="text" id="audience" placeholder="Ex: Femmes 25-40 ans, mamans actives, débutantes en fitness..." />
+    </div>
+
+    <div class="field">
+      <label>Mots-clés à inclure (optionnel)</label>
+      <input type="text" id="keywords" placeholder="Ex: transformation, challenge, résultats en 30 jours..." />
+    </div>
+
+    <div class="field">
+      <label>Call-to-action souhaité (optionnel)</label>
+      <input type="text" id="cta" placeholder="Ex: Rejoins mon programme, lien en bio..." />
+    </div>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="card">
+    <div class="step-label">2 — Plateformes</div>
+    <div class="chip-row" id="platforms">
+      <button class="chip on-purple" data-p="YouTube">▶ YouTube</button>
+      <button class="chip on-purple" data-p="TikTok">♪ TikTok</button>
+      <button class="chip on-purple" data-p="Instagram">◎ Instagram</button>
+      <button class="chip" data-p="LinkedIn">in LinkedIn</button>
+      <button class="chip" data-p="Twitter/X">✕ Twitter/X</button>
+      <button class="chip" data-p="Facebook">f Facebook</button>
+      <button class="chip" data-p="Pinterest">P Pinterest</button>
+    </div>
+  </div>
+
+  <!-- Step 3 -->
+  <div class="card">
+    <div class="step-label">3 — Style</div>
+
+    <div class="field">
+      <label>Ton de voix</label>
+      <div class="chip-row" id="tones">
+        <button class="chip on-pink" data-t="inspirant">✨ Inspirant</button>
+        <button class="chip" data-t="humoristique">😄 Humoristique</button>
+        <button class="chip" data-t="éducatif">📚 Éducatif</button>
+        <button class="chip" data-t="professionnel">💼 Professionnel</button>
+        <button class="chip" data-t="authentique">🤝 Authentique</button>
+        <button class="chip" data-t="provocateur">🔥 Provocateur</button>
+        <button class="chip" data-t="storytelling">📖 Storytelling</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Format</label>
+      <div class="chip-row" id="formats">
+        <button class="chip on-teal" data-f="Post classique">Post classique</button>
+        <button class="chip" data-f="Carrousel (liste de tips)">Carrousel / Tips</button>
+        <button class="chip" data-f="Question engageante">Question engageante</button>
+        <button class="chip" data-f="Avant / Après">Avant / Après</button>
+        <button class="chip" data-f="Témoignage client">Témoignage</button>
+        <button class="chip" data-f="Coulisses (behind the scenes)">Coulisses</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Hashtags</label>
+      <div class="chip-row" id="hashtags">
+        <button class="chip on-amber" data-h="beaucoup (15-20)">Beaucoup (15-20)</button>
+        <button class="chip" data-h="quelques-uns (5-8)">Quelques-uns (5-8)</button>
+        <button class="chip" data-h="aucun">Aucun</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 4 -->
+  <div class="card">
+    <div class="step-label">4 — Langue</div>
+    <div class="lang-grid" id="langs">
+      <button class="lang-chip on-purple" data-l="français">🇫🇷 Français</button>
+      <button class="lang-chip" data-l="anglais">🇬🇧 Anglais</button>
+      <button class="lang-chip" data-l="espagnol">🇪🇸 Espagnol</button>
+      <button class="lang-chip" data-l="portugais">🇧🇷 Portugais</button>
+      <button class="lang-chip" data-l="arabe">🇸🇦 Arabe</button>
+      <button class="lang-chip" data-l="allemand">🇩🇪 Allemand</button>
+      <button class="lang-chip" data-l="italien">🇮🇹 Italien</button>
+      <button class="lang-chip" data-l="néerlandais">🇳🇱 Néerlandais</button>
+      <button class="lang-chip" data-l="russe">🇷🇺 Russe</button>
+      <button class="lang-chip" data-l="japonais">🇯🇵 Japonais</button>
+      <button class="lang-chip" data-l="chinois">🇨🇳 Chinois</button>
+      <button class="lang-chip" data-l="coréen">🇰🇷 Coréen</button>
+      <button class="lang-chip" data-l="hindi">🇮🇳 Hindi</button>
+      <button class="lang-chip" data-l="turc">🇹🇷 Turc</button>
+      <button class="lang-chip" data-l="polonais">🇵🇱 Polonais</button>
+      <button class="lang-chip" data-l="suédois">🇸🇪 Suédois</button>
+      <button class="lang-chip" data-l="indonésien">🇮🇩 Indonésien</button>
+      <button class="lang-chip" data-l="vietnamien">🇻🇳 Vietnamien</button>
+      <button class="lang-chip" data-l="thaï">🇹🇭 Thaï</button>
+      <button class="lang-chip" data-l="hébreu">🇮🇱 Hébreu</button>
+    </div>
+  </div>
+
+  <button class="gen-btn" id="genBtn" onclick="generate()">✦ Générer mes posts</button>
+
+  <div id="output"></div>
+</div>
+
+<script>
+const PLATFORM_STYLES = {
+  YouTube:   { bg: 'rgba(255,60,0,0.15)',   color: '#ff7c5c' },
+  TikTok:    { bg: 'rgba(0,242,170,0.12)',  color: '#00f2aa' },
+  Instagram: { bg: 'rgba(250,109,143,0.15)',color: '#fa6d8f' },
+  LinkedIn:  { bg: 'rgba(0,119,181,0.15)',  color: '#4da8e0' },
+  'Twitter/X':{ bg: 'rgba(200,200,220,0.1)',color: '#c8c8dc' },
+  Facebook:  { bg: 'rgba(24,119,242,0.15)', color: '#5b9cf6' },
+  Pinterest: { bg: 'rgba(230,0,35,0.15)',   color: '#f87070' }
+};
+
+function setupMulti(id, cls) {
+  document.querySelectorAll(`#${id} button`).forEach(b =>
+    b.addEventListener('click', () => b.classList.toggle(cls))
+  );
+}
+function setupSingle(id, cls) {
+  document.querySelectorAll(`#${id} button`).forEach(b =>
+    b.addEventListener('click', () => {
+      document.querySelectorAll(`#${id} button`).forEach(x => x.className = x.className.replace(/on-\w+/,'').trim());
+      b.classList.add(cls);
+    })
+  );
+}
+
+setupMulti('platforms', 'on-purple');
+setupSingle('tones',    'on-pink');
+setupSingle('formats',  'on-teal');
+setupSingle('hashtags', 'on-amber');
+setupSingle('langs',    'on-purple');
+
+async function generate() {
+  const topic = document.getElementById('topic').value.trim();
+  if (!topic) { showError('Décris ton activité d\'abord.'); return; }
+
+  const platforms = [...document.querySelectorAll('#platforms .on-purple')].map(b => b.dataset.p);
+  if (!platforms.length) { showError('Sélectionne au moins une plateforme.'); return; }
+
+  const tone     = document.querySelector('#tones .on-pink')?.dataset.t || 'inspirant';
+  const format   = document.querySelector('#formats .on-teal')?.dataset.f || 'Post classique';
+  const hashtags = document.querySelector('#hashtags .on-amber')?.dataset.h || 'quelques-uns (5-8)';
+  const lang     = document.querySelector('#langs .on-purple')?.dataset.l || 'français';
+  const sector   = document.getElementById('sector').value;
+  const goal     = document.getElementById('goal').value;
+  const audience = document.getElementById('audience').value.trim();
+  const keywords = document.getElementById('keywords').value.trim();
+  const cta      = document.getElementById('cta').value.trim();
+
+  document.getElementById('output').innerHTML = '<div class="loading"><span>Génération en cours...</span></div>';
+  document.getElementById('genBtn').disabled = true;
+
+  const prompt = `Tu es un expert en création de contenu viral. Génère un post pour chacune des plateformes: ${platforms.join(', ')}.
+
+- Sujet: ${topic}
+- Secteur: ${sector || 'non précisé'}
+- Objectif: ${goal || 'non précisé'}
+- Audience: ${audience || 'non précisée'}
+- Ton: ${tone} | Format: ${format} | Hashtags: ${hashtags} | Langue: ${lang}
+- Mots-clés: ${keywords || 'aucun'} | CTA: ${cta || 'au choix'}
+
+Spécificités: YouTube=titre+description+tags, TikTok=hook 3sec+court+emojis, Instagram=caption+hashtags, LinkedIn=pro+storytelling, Twitter/X=max 280 chars, Facebook=conversationnel, Pinterest=SEO+visuel.
+
+Réponds UNIQUEMENT en JSON valide sans backticks:
+{"posts":[{"platform":"Nom","content":"Contenu"}]}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content.map(i => i.text || '').join('');
+    const parsed = JSON.parse(text.replace(/```json|```/g,'').trim());
+
+    const html = parsed.posts.map((post, i) => {
+      const s = PLATFORM_STYLES[post.platform] || { bg: 'rgba(255,255,255,0.07)', color: '#aaa' };
+      const esc = post.content.replace(/\\/g,'\\\\').replace(/`/g,'\\`');
+      return `<div class="result-card" style="animation-delay:${i*0.07}s">
+        <div class="result-header">
+          <span class="platform-badge" style="background:${s.bg};color:${s.color}">${post.platform}</span>
+          <button class="copy-btn" onclick="copyText(this,\`${esc}\`)">⎘ Copier</button>
+        </div>
+        <div class="result-text">${post.content.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
+      </div>`;
+    }).join('');
+
+    document.getElementById('output').innerHTML = html;
+  } catch(e) {
+    showError('Erreur lors de la génération. Vérifie ta connexion et réessaie.');
+  }
+  document.getElementById('genBtn').disabled = false;
+}
+
+function showError(msg) {
+  document.getElementById('output').innerHTML = `<div class="error">${msg}</div>`;
+}
+
+function copyText(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ Copié !';
+    setTimeout(() => btn.textContent = '⎘ Copier', 2000);
+  });
+}
+</script>
+</body>
+</html>
